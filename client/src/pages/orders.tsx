@@ -1,11 +1,81 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Order } from "@shared/schema";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { OrderForm } from "@/components/order-form";
+import { StockSearch } from "@/components/stock-search";
+import type { Order, StockSearchResult } from "@shared/schema";
 import { cn } from "@/lib/utils";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+function OrderFormWrapper({ onSuccess }: { onSuccess: () => void }) {
+  const [selectedStock, setSelectedStock] = useState<StockSearchResult | null>(null);
+  const { toast } = useToast();
+
+  const { data: allStocks } = useQuery<StockSearchResult[]>({
+    queryKey: ["/api/stocks/search"],
+  });
+
+  const handleStockSelect = (symbol: string) => {
+    const stock = allStocks?.find(s => s.symbol === symbol);
+    if (stock) {
+      setSelectedStock(stock);
+    }
+  };
+
+  const handleOrderSubmit = async (order: any) => {
+    try {
+      await apiRequest("POST", "/api/orders", order);
+      toast({
+        title: "Order Placed",
+        description: `${order.type} order for ${order.symbol} placed successfully.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      setSelectedStock(null);
+      onSuccess();
+    } catch (error) {
+      toast({
+        title: "Order Failed",
+        description: "Failed to place order. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (!selectedStock) {
+    return (
+      <div className="py-4">
+        <StockSearch 
+          stocks={allStocks || []} 
+          onSelect={handleStockSelect} 
+        />
+      </div>
+    );
+  }
+
+  return (
+    <OrderForm
+      symbol={selectedStock.symbol}
+      currentPrice={selectedStock.ltp}
+      onSubmit={handleOrderSubmit}
+    />
+  );
+}
 
 export default function Orders() {
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+  
   const { data: orders, isLoading } = useQuery<Order[]>({
     queryKey: ["/api/orders"],
   });
@@ -36,13 +106,30 @@ export default function Orders() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold" data-testid="text-page-title">
-          Orders
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          View and manage your trading orders
-        </p>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-semibold" data-testid="text-page-title">
+            Orders
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            View and manage your trading orders
+          </p>
+        </div>
+        
+        <Dialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-place-order">
+              <Plus className="h-4 w-4 mr-2" />
+              Place Order
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Place Order</DialogTitle>
+            </DialogHeader>
+            <OrderFormWrapper onSuccess={() => setOrderDialogOpen(false)} />
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>

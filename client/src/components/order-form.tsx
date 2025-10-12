@@ -193,7 +193,7 @@ export function OrderForm({ symbol, currentPrice, onSubmit }: OrderFormProps) {
                   "w-full",
                   type === "BUY" ? "bg-chart-2 hover:bg-chart-2/90" : "bg-destructive hover:bg-destructive/90"
                 )}
-                data-testid="button-place-order"
+                data-testid="button-submit-order"
               >
                 {type} {symbol}
               </Button>

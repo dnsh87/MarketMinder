@@ -20,77 +20,81 @@ export function StockChart({ data, symbol }: StockChartProps) {
   const [indicator, setIndicator] = useState<Indicator>("NONE");
 
   useEffect(() => {
-    if (!chartContainerRef.current) return;
+    if (!chartContainerRef.current || !data || data.length === 0) return;
 
-    const chart = createChart(chartContainerRef.current, {
-      layout: {
-        background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#9ca3af",
-      },
-      grid: {
-        vertLines: { color: "#1f2937" },
-        horzLines: { color: "#1f2937" },
-      },
-      width: chartContainerRef.current.clientWidth,
-      height: 500,
-      timeScale: {
-        timeVisible: true,
-        secondsVisible: false,
-      },
-      rightPriceScale: {
-        borderVisible: false,
-      },
-      crosshair: {
-        vertLine: {
-          color: "#4b5563",
-          width: 1,
-          style: 1,
+    try {
+      const chart = createChart(chartContainerRef.current, {
+        layout: {
+          background: { type: ColorType.Solid, color: "transparent" },
+          textColor: "#9ca3af",
         },
-        horzLine: {
-          color: "#4b5563",
-          width: 1,
-          style: 1,
+        grid: {
+          vertLines: { color: "#1f2937" },
+          horzLines: { color: "#1f2937" },
         },
-      },
-    });
+        width: chartContainerRef.current.clientWidth,
+        height: 500,
+        timeScale: {
+          timeVisible: true,
+          secondsVisible: false,
+        },
+        rightPriceScale: {
+          borderVisible: false,
+        },
+        crosshair: {
+          vertLine: {
+            color: "#4b5563",
+            width: 1,
+            style: 1,
+          },
+          horzLine: {
+            color: "#4b5563",
+            width: 1,
+            style: 1,
+          },
+        },
+      });
 
-    const candleSeries = chart.addCandlestickSeries({
-      upColor: "#10b981",
-      downColor: "#ef4444",
-      borderUpColor: "#10b981",
-      borderDownColor: "#ef4444",
-      wickUpColor: "#10b981",
-      wickDownColor: "#ef4444",
-    });
+      const candleSeries = chart.addCandlestickSeries({
+        upColor: "#10b981",
+        downColor: "#ef4444",
+        borderUpColor: "#10b981",
+        borderDownColor: "#ef4444",
+        wickUpColor: "#10b981",
+        wickDownColor: "#ef4444",
+      });
 
-    const chartData: CandlestickData[] = data.map((d) => ({
-      time: d.time as any,
-      open: d.open,
-      high: d.high,
-      low: d.low,
-      close: d.close,
-    }));
+      const chartData: CandlestickData[] = data.map((d) => ({
+        time: d.time as any,
+        open: d.open,
+        high: d.high,
+        low: d.low,
+        close: d.close,
+      }));
 
-    candleSeries.setData(chartData);
-    chart.timeScale().fitContent();
+      candleSeries.setData(chartData);
+      chart.timeScale().fitContent();
 
-    chartRef.current = chart;
-    candleSeriesRef.current = candleSeries;
+      chartRef.current = chart;
+      candleSeriesRef.current = candleSeries;
 
-    const handleResize = () => {
-      if (chartContainerRef.current) {
-        chart.applyOptions({
-          width: chartContainerRef.current.clientWidth,
-        });
-      }
-    };
+      const handleResize = () => {
+        if (chartContainerRef.current) {
+          chart.applyOptions({
+            width: chartContainerRef.current.clientWidth,
+          });
+        }
+      };
 
-    window.addEventListener("resize", handleResize);
+      window.addEventListener("resize", handleResize);
 
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      chart.remove();
-    };
+      return () => {
+        window.removeEventListener("resize", handleResize);
+        chart.remove();
+      };
+    } catch (error) {
+      console.error("Chart rendering error:", error);
+    }
   }, [data]);
 
   useEffect(() => {
@@ -123,6 +127,14 @@ export function StockChart({ data, symbol }: StockChartProps) {
     { value: "RSI", label: "RSI" },
     { value: "MACD", label: "MACD" },
   ];
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-[500px] rounded-md border border-border bg-card flex items-center justify-center">
+        <p className="text-muted-foreground">No chart data available</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
