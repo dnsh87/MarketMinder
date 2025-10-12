@@ -140,24 +140,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Update holdings with current prices
     const updatedHoldings = holdings.map(holding => {
       const stock = marketDataService.getStock(holding.symbol);
+      const investedValue = parseFloat(holding.investedValue);
+      
       if (stock) {
         const currentValue = holding.quantity * stock.ltp;
-        const pnl = currentValue - holding.investedValue;
-        const pnlPercent = (pnl / holding.investedValue) * 100;
+        const pnl = currentValue - investedValue;
+        const pnlPercent = (pnl / investedValue) * 100;
         
         return {
           ...holding,
-          currentPrice: stock.ltp,
-          currentValue,
-          pnl,
-          pnlPercent,
+          currentPrice: stock.ltp.toString(),
+          currentValue: currentValue.toString(),
+          pnl: pnl.toString(),
+          pnlPercent: pnlPercent.toString(),
         };
       }
       return holding;
     });
 
-    const totalInvested = updatedHoldings.reduce((sum, h) => sum + h.investedValue, 0);
-    const currentValue = updatedHoldings.reduce((sum, h) => sum + h.currentValue, 0);
+    const totalInvested = updatedHoldings.reduce((sum, h) => sum + parseFloat(h.investedValue), 0);
+    const currentValue = updatedHoldings.reduce((sum, h) => sum + parseFloat(h.currentValue), 0);
     const totalPnL = currentValue - totalInvested;
     const totalPnLPercent = totalInvested > 0 ? (totalPnL / totalInvested) * 100 : 0;
 
