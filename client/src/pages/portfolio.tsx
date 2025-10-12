@@ -155,49 +155,57 @@ export default function PortfolioPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {portfolio.holdings.map((holding: Holding) => (
-                    <tr
-                      key={holding.id}
-                      className="border-b border-border/50 hover-elevate"
-                      data-testid={`row-holding-${holding.symbol}`}
-                    >
-                      <td className="py-3 px-2">
-                        <span className="font-semibold">{holding.symbol}</span>
-                      </td>
-                      <td className="text-right py-3 px-2 font-mono">
-                        {holding.quantity}
-                      </td>
-                      <td className="text-right py-3 px-2 font-mono">
-                        ₹{holding.avgPrice.toFixed(2)}
-                      </td>
-                      <td className="text-right py-3 px-2 font-mono">
-                        ₹{holding.currentPrice.toFixed(2)}
-                      </td>
-                      <td className="text-right py-3 px-2 font-mono">
-                        ₹{holding.currentValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                      </td>
-                      <td className="text-right py-3 px-2">
-                        <div className="flex items-center justify-end gap-1">
-                          <span
-                            className={cn(
-                              "font-mono",
-                              holding.pnl >= 0 ? "text-chart-2" : "text-destructive"
-                            )}
-                          >
-                            {holding.pnl >= 0 ? "+" : ""}₹{Math.abs(holding.pnl).toFixed(2)}
-                          </span>
-                          <span
-                            className={cn(
-                              "text-sm font-mono",
-                              holding.pnl >= 0 ? "text-chart-2" : "text-destructive"
-                            )}
-                          >
-                            ({holding.pnlPercent >= 0 ? "+" : ""}{holding.pnlPercent.toFixed(2)}%)
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {portfolio.holdings.map((holding: Holding) => {
+                    const avgPrice = parseFloat(holding.avgPrice);
+                    const currentPrice = parseFloat(holding.currentPrice);
+                    const currentValue = parseFloat(holding.currentValue);
+                    const pnl = parseFloat(holding.pnl);
+                    const pnlPercent = parseFloat(holding.pnlPercent);
+                    
+                    return (
+                      <tr
+                        key={holding.id}
+                        className="border-b border-border/50 hover-elevate"
+                        data-testid={`row-holding-${holding.symbol}`}
+                      >
+                        <td className="py-3 px-2">
+                          <span className="font-semibold">{holding.symbol}</span>
+                        </td>
+                        <td className="text-right py-3 px-2 font-mono">
+                          {holding.quantity}
+                        </td>
+                        <td className="text-right py-3 px-2 font-mono">
+                          ₹{avgPrice.toFixed(2)}
+                        </td>
+                        <td className="text-right py-3 px-2 font-mono">
+                          ₹{currentPrice.toFixed(2)}
+                        </td>
+                        <td className="text-right py-3 px-2 font-mono">
+                          ₹{currentValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="text-right py-3 px-2">
+                          <div className="flex items-center justify-end gap-1">
+                            <span
+                              className={cn(
+                                "font-mono",
+                                pnl >= 0 ? "text-chart-2" : "text-destructive"
+                              )}
+                            >
+                              {pnl >= 0 ? "+" : ""}₹{Math.abs(pnl).toFixed(2)}
+                            </span>
+                            <span
+                              className={cn(
+                                "text-sm font-mono",
+                                pnl >= 0 ? "text-chart-2" : "text-destructive"
+                              )}
+                            >
+                              ({pnlPercent >= 0 ? "+" : ""}{pnlPercent.toFixed(2)}%)
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

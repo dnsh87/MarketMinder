@@ -20,6 +20,7 @@ export type User = typeof users.$inferSelect;
 // Watchlist table (for when database is added)
 export const watchlists = pgTable("watchlists", {
   id: varchar("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
   name: text("name").notNull(),
   stocks: text("stocks").array().notNull().default(sql`ARRAY[]::text[]`),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -27,6 +28,7 @@ export const watchlists = pgTable("watchlists", {
 
 export const insertWatchlistSchema = createInsertSchema(watchlists).omit({
   id: true,
+  userId: true,
   createdAt: true,
 });
 
@@ -36,6 +38,7 @@ export type Watchlist = typeof watchlists.$inferSelect;
 // Orders table (for when database is added)
 export const orders = pgTable("orders", {
   id: varchar("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
   symbol: text("symbol").notNull(),
   type: text("type", { enum: ["BUY", "SELL"] }).notNull(),
   orderType: text("order_type", { enum: ["MARKET", "LIMIT", "SL", "SL-M"] }).notNull(),
@@ -53,6 +56,7 @@ export const insertOrderSchema = createInsertSchema(orders, {
   triggerPrice: z.number().positive("Trigger price must be positive").optional(),
 }).omit({
   id: true,
+  userId: true,
   status: true,
   timestamp: true,
   executedPrice: true,
@@ -64,6 +68,7 @@ export type Order = typeof orders.$inferSelect;
 // Holdings table (for when database is added)
 export const holdings = pgTable("holdings", {
   id: varchar("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
   symbol: text("symbol").notNull(),
   quantity: integer("quantity").notNull(),
   avgPrice: decimal("avg_price", { precision: 10, scale: 2 }).notNull(),

@@ -44,6 +44,7 @@ export class MemStorage implements IStorage {
     // Initialize with some sample watchlists
     const defaultWatchlist: Watchlist = {
       id: randomUUID(),
+      userId: null,
       name: "Tech Stocks",
       stocks: ["TCS", "INFY", "WIPRO"],
       createdAt: new Date(),
@@ -53,6 +54,7 @@ export class MemStorage implements IStorage {
     // Initialize with some sample holdings
     const sampleHoldings: Omit<Holding, 'id'>[] = [
       {
+        userId: null,
         symbol: "RELIANCE",
         quantity: 10,
         avgPrice: "2450.00",
@@ -63,6 +65,7 @@ export class MemStorage implements IStorage {
         pnlPercent: "2.86",
       },
       {
+        userId: null,
         symbol: "TCS",
         quantity: 5,
         avgPrice: "3600.00",
@@ -109,6 +112,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const watchlist: Watchlist = {
       ...insertWatchlist,
+      userId: null,
       stocks: insertWatchlist.stocks || [],
       id,
       createdAt: new Date(),
@@ -147,6 +151,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const order: Order = {
       ...insertOrder,
+      userId: null,
       price: insertOrder.price?.toString() || null,
       triggerPrice: insertOrder.triggerPrice?.toString() || null,
       id,
@@ -198,7 +203,7 @@ export class DbStorage implements IStorage {
 
   async createWatchlist(insertWatchlist: InsertWatchlist): Promise<Watchlist> {
     const id = randomUUID();
-    const result = await db.insert(watchlists).values({ ...insertWatchlist, id }).returning();
+    const result = await db.insert(watchlists).values({ ...insertWatchlist, id, userId: null }).returning();
     return result[0];
   }
 
@@ -234,6 +239,7 @@ export class DbStorage implements IStorage {
     const result = await db.insert(orders).values({
       ...insertOrder,
       id,
+      userId: null,
       status,
       executedPrice: executedPrice?.toString(),
       price: insertOrder.price?.toString(),
@@ -252,6 +258,7 @@ export class DbStorage implements IStorage {
     const result = await db.insert(holdings).values({
       ...holding,
       id,
+      userId: holding.userId || null,
       avgPrice: holding.avgPrice.toString(),
       currentPrice: holding.currentPrice.toString(),
       investedValue: holding.investedValue.toString(),
