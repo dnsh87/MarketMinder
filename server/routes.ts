@@ -46,8 +46,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       req.session.upstoxToken = tokenData.access_token;
       req.session.upstoxTokenExpiry = Date.now() + tokenData.expires_in * 1000;
 
-      // Redirect to dashboard
-      res.redirect('/?upstox=connected');
+      // Save session before redirecting
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.redirect('/?upstox=error');
+        }
+        console.log('✅ Upstox token saved to session');
+        res.redirect('/?upstox=connected');
+      });
     } catch (error: any) {
       console.error('Upstox OAuth error:', error);
       res.redirect('/?upstox=error');
@@ -55,13 +62,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get("/api/upstox/status", (req: RequestWithSession, res: Response) => {
-    const hasToken = !!req.session.upstoxToken;
+    const hasToken = req.session && !!req.session.upstoxToken;
     const isValid = hasToken && 
       (!req.session.upstoxTokenExpiry || Date.now() < req.session.upstoxTokenExpiry);
     
     res.json({ 
       connected: isValid,
-      expiresAt: req.session.upstoxTokenExpiry 
+      expiresAt: req.session?.upstoxTokenExpiry 
     });
   });
 
@@ -108,7 +115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/top-gainers", async (req: RequestWithSession, res: Response) => {
     try {
       // Try to use Upstox if connected
-      if (req.session.upstoxToken) {
+      if (req.session && req.session.upstoxToken) {
         const upstox = getUpstoxService();
         upstox.setAccessToken(req.session.upstoxToken, req.session.upstoxTokenExpiry);
         
@@ -134,7 +141,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/top-losers", async (req: RequestWithSession, res: Response) => {
     try {
       // Try to use Upstox if connected
-      if (req.session.upstoxToken) {
+      if (req.session && req.session.upstoxToken) {
         const upstox = getUpstoxService();
         upstox.setAccessToken(req.session.upstoxToken, req.session.upstoxTokenExpiry);
         
@@ -160,7 +167,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stocks/live", async (req: RequestWithSession, res: Response) => {
     try {
       // Try to use Upstox if connected
-      if (req.session.upstoxToken) {
+      if (req.session && req.session.upstoxToken) {
         const upstox = getUpstoxService();
         upstox.setAccessToken(req.session.upstoxToken, req.session.upstoxTokenExpiry);
         
