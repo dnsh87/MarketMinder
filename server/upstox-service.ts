@@ -104,6 +104,9 @@ export class UpstoxService {
   // Exchange authorization code for access token
   async getAccessToken(code: string): Promise<UpstoxAccessToken> {
     try {
+      console.log('🔑 Exchanging authorization code for token...');
+      console.log('Redirect URI:', this.config.redirectUri);
+      
       const params = new URLSearchParams({
         code,
         client_id: this.config.apiKey,
@@ -123,13 +126,17 @@ export class UpstoxService {
         }
       );
 
+      console.log('✅ Token exchange successful');
       const tokenData = response.data.data;
       this.accessToken = tokenData.access_token;
       this.tokenExpiry = Date.now() + tokenData.expires_in * 1000;
       
       return tokenData;
     } catch (error: any) {
-      console.error('Failed to get access token:', error.response?.data || error.message);
+      console.error('❌ Failed to get access token');
+      console.error('Status:', error.response?.status);
+      console.error('Error data:', JSON.stringify(error.response?.data, null, 2));
+      console.error('Request redirect_uri:', this.config.redirectUri);
       throw new Error('Failed to authenticate with Upstox');
     }
   }
