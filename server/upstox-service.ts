@@ -310,7 +310,11 @@ export function getUpstoxService(): UpstoxService {
   if (!upstoxService) {
     const apiKey = process.env.UPSTOX_API_KEY;
     const apiSecret = process.env.UPSTOX_API_SECRET;
-    const redirectUri = process.env.UPSTOX_REDIRECT_URI || 'http://localhost:5000/auth/upstox/callback';
+    
+    // Use Replit dev domain for OAuth redirect in production
+    const replitDomain = process.env.REPLIT_DEV_DOMAIN;
+    const redirectUri = process.env.UPSTOX_REDIRECT_URI || 
+      (replitDomain ? `https://${replitDomain}/auth/upstox/callback` : 'http://localhost:5000/auth/upstox/callback');
 
     if (!apiKey || !apiSecret) {
       throw new Error('Upstox API credentials not configured');
