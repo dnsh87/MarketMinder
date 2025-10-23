@@ -1,12 +1,69 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
+import type { Session } from "express-session";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { marketDataService } from "./market-data";
 import { insertWatchlistSchema, insertOrderSchema, type Portfolio } from "@shared/schema";
+import { getUpstoxService } from "./upstox-service";
+
+// Extend Express Request to include session with Upstox data
+interface SessionWithUpstox extends Session {
+  upstoxToken?: string;
+  upstoxTokenExpiry?: number;
+}
+
+interface RequestWithSession extends Request {
+  session: SessionWithUpstox;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
+
+  // Upstox OAuth routes
+  app.get("/auth/upstox", (req: Request, res: Response) => {
+    try {
+      const upstox = getUpstoxService();
+      const authUrl = upstox.getAuthorizationUrl();
+      res.json({ authUrl });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/auth/upstox/callback", async (req: RequestWithSession, res: Response) => {
+    try {
+      const { code } = req.query;
+      
+      if (!code || typeof code !== 'string') {
+        return res.status(400).send('Authorization code missing');
+      }
+
+      const upstox = getUpstoxService();
+      const tokenData = await upstox.getAccessToken(code);
+      
+      // Store token in session
+      req.session.upstoxToken = tokenData.access_token;
+      req.session.upstoxTokenExpiry = Date.now() + tokenData.expires_in * 1000;
+
+      // Redirect to dashboard
+      res.redirect('/?upstox=connected');
+    } catch (error: any) {
+      console.error('Upstox OAuth error:', error);
+      res.redirect('/?upstox=error');
+    }
+  });
+
+  app.get("/api/upstox/status", (req: RequestWithSession, res: Response) => {
+    const hasToken = !!req.session.upstoxToken;
+    const isValid = hasToken && 
+      (!req.session.upstoxTokenExpiry || Date.now() < req.session.upstoxTokenExpiry);
+    
+    res.json({ 
+      connected: isValid,
+      expiresAt: req.session.upstoxTokenExpiry 
+    });
+  });
 
   // WebSocket server for real-time price updates
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
@@ -48,17 +105,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stock data endpoints
-  app.get("/api/stocks/top-gainers", async (req, res) => {
+  app.get("/api/stocks/top-gainers", async (req: RequestWithSession, res: Response) => {
+    try {
+      // Try to use Upstox if connected
+      if (req.session.upstoxToken) {
+        const upstox = getUpstoxService();
+        upstox.setAccessToken(req.session.upstoxToken, req.session.upstoxTokenExpiry);
+        
+        if (upstox.isTokenValid()) {
+          const symbols = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'WIPRO', 
+                          'BHARTIARTL', 'SBIN', 'HINDUNILVR', 'ITC', 'LT', 'AXISBANK'];
+          const quotes = await upstox.getQuotes(symbols);
+          const stocks = Array.from(quotes.values())
+            .sort((a, b) => b.changePercent - a.changePercent)
+            .slice(0, 5);
+          return res.json(stocks);
+        }
+      }
+    } catch (error) {
+      console.error('Upstox error, falling back to mock data:', error);
+    }
+    
+    // Fallback to mock data
     const gainers = marketDataService.getTopGainers(5);
     res.json(gainers);
   });
 
-  app.get("/api/stocks/top-losers", async (req, res) => {
+  app.get("/api/stocks/top-losers", async (req: RequestWithSession, res: Response) => {
+    try {
+      // Try to use Upstox if connected
+      if (req.session.upstoxToken) {
+        const upstox = getUpstoxService();
+        upstox.setAccessToken(req.session.upstoxToken, req.session.upstoxTokenExpiry);
+        
+        if (upstox.isTokenValid()) {
+          const symbols = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'WIPRO', 
+                          'BHARTIARTL', 'SBIN', 'HINDUNILVR', 'ITC', 'LT', 'AXISBANK'];
+          const quotes = await upstox.getQuotes(symbols);
+          const stocks = Array.from(quotes.values())
+            .sort((a, b) => a.changePercent - b.changePercent)
+            .slice(0, 5);
+          return res.json(stocks);
+        }
+      }
+    } catch (error) {
+      console.error('Upstox error, falling back to mock data:', error);
+    }
+    
+    // Fallback to mock data
     const losers = marketDataService.getTopLosers(5);
     res.json(losers);
   });
 
-  app.get("/api/stocks/live", async (req, res) => {
+  app.get("/api/stocks/live", async (req: RequestWithSession, res: Response) => {
+    try {
+      // Try to use Upstox if connected
+      if (req.session.upstoxToken) {
+        const upstox = getUpstoxService();
+        upstox.setAccessToken(req.session.upstoxToken, req.session.upstoxTokenExpiry);
+        
+        if (upstox.isTokenValid()) {
+          const symbols = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'WIPRO', 
+                          'BHARTIARTL', 'SBIN', 'HINDUNILVR', 'ITC', 'LT', 'AXISBANK'];
+          const quotes = await upstox.getQuotes(symbols);
+          const stocks = Array.from(quotes.values());
+          return res.json(stocks);
+        }
+      }
+    } catch (error) {
+      console.error('Upstox error, falling back to mock data:', error);
+    }
+    
+    // Fallback to mock data
     const stocks = marketDataService.getAllStocks();
     res.json(stocks);
   });

@@ -5,6 +5,7 @@ import { MarketIndexCard } from "@/components/market-index-card";
 import { StockSearch } from "@/components/stock-search";
 import { StockChart } from "@/components/stock-chart";
 import { OrderForm } from "@/components/order-form";
+import { UpstoxConnectionBanner } from "@/components/upstox-connection-banner";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Stock, MarketIndex, CandleData, StockSearchResult, InsertOrder } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -77,6 +78,8 @@ export default function Dashboard() {
           onSelect={handleStockSelect}
         />
       </div>
+
+      <UpstoxConnectionBanner />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {indicesLoading ? (

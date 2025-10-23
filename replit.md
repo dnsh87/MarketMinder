@@ -51,16 +51,21 @@ Preferred communication style: Simple, everyday language.
 - In-memory storage implementation (MemStorage class)
 
 **Data Layer**
-- Drizzle ORM configured for PostgreSQL (schema defined, database provisioning pending)
-- Schema definitions for users, watchlists, orders, and holdings in shared/schema.ts
-- Zod validation schemas derived from Drizzle schemas
-- Session management ready with connect-pg-simple
+- PostgreSQL database via Neon serverless (ACTIVE - all data persisted)
+- DbStorage implementation with full CRUD operations
+- Schema includes: users, watchlists, orders, holdings (with userId foreign keys ready)
+- Express session management with connect-pg-simple
 
-**Market Data Simulation**
-- Mock stock database with realistic Indian market data (Reliance, TCS, HDFC Bank, etc.)
-- Price update simulation with WebSocket broadcast
+**Market Data Integration**
+- **Upstox API Integration (ACTIVE)**: Real-world market data from NSE/BSE
+  - OAuth 2.0 authentication flow implemented
+  - Real-time stock quotes and historical data
+  - Hybrid mode: Upstox data when connected, mock data as fallback
+  - API credentials stored securely in Replit Secrets
+- Mock market data service for development/testing fallback
+- WebSocket server for real-time price streaming
+- Support for 12+ major Indian stocks (RELIANCE, TCS, HDFC Bank, etc.)
 - Market indices tracking (NIFTY 50, SENSEX, BANK NIFTY)
-- Historical candlestick data generation for charting
 
 ### Design System
 
