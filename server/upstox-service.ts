@@ -104,15 +104,17 @@ export class UpstoxService {
   // Exchange authorization code for access token
   async getAccessToken(code: string): Promise<UpstoxAccessToken> {
     try {
+      const params = new URLSearchParams({
+        code,
+        client_id: this.config.apiKey,
+        client_secret: this.config.apiSecret,
+        redirect_uri: this.config.redirectUri,
+        grant_type: 'authorization_code',
+      });
+
       const response = await axios.post<{ data: UpstoxAccessToken }>(
         'https://api.upstox.com/v2/login/authorization/token',
-        {
-          code,
-          client_id: this.config.apiKey,
-          client_secret: this.config.apiSecret,
-          redirect_uri: this.config.redirectUri,
-          grant_type: 'authorization_code',
-        },
+        params.toString(),
         {
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
